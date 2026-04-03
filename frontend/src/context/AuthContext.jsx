@@ -12,11 +12,10 @@ export const AuthProvider = ({ children }) => {
 
   // Axios instance with base URL
   const api = axios.create({
-    baseURL: 'http://localhost:5000/api',
+   baseURL: 'http://127.0.0.1:5000/api',
   });
 
   useEffect(() => {
-    // If token exists, set it in headers and fetch user profile
     if (token) {
       api.defaults.headers.common['Authorization'] = `Bearer ${token}`;
       localStorage.setItem('token', token);
@@ -36,7 +35,7 @@ export const AuthProvider = ({ children }) => {
       setUser(res.data);
     } catch (err) {
       console.error('Error fetching profile:', err);
-      logout(); // Invalid token
+      logout(); 
     } finally {
       setLoading(false);
     }
@@ -46,7 +45,7 @@ export const AuthProvider = ({ children }) => {
     try {
       const res = await api.post('/auth/login', { email, password });
       setToken(res.data.token);
-      setUser({ _id: res.data._id, name: res.data.name, email: res.data.email });
+      setUser({ _id: res.data._id, name: res.data.name, email: res.data.email, expiresAt: res.data.expiresAt });
       navigate('/dashboard');
       return { success: true };
     } catch (err) {
@@ -61,13 +60,26 @@ export const AuthProvider = ({ children }) => {
     try {
       const res = await api.post('/auth/register', { name, email, password });
       setToken(res.data.token);
-      setUser({ _id: res.data._id, name: res.data.name, email: res.data.email });
+      setUser({ _id: res.data._id, name: res.data.name, email: res.data.email, expiresAt: res.data.expiresAt });
       navigate('/dashboard');
       return { success: true };
     } catch (err) {
       return {
         success: false,
         error: err.response?.data?.message || 'Registration failed',
+      };
+    }
+  };
+
+  const deleteAccount = async () => {
+    try {
+      await api.delete('/auth/delete');
+      logout();
+      return { success: true };
+    } catch (err) {
+      return {
+        success: false,
+        error: err.response?.data?.message || 'Could not delete account',
       };
     }
   };
@@ -79,7 +91,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   return (
-    <AuthContext.Provider value={{ user, token, loading, login, register, logout, api }}>
+    <AuthContext.Provider value={{ user, token, loading, login, register, logout, deleteAccount, api }}>
       {!loading && children}
     </AuthContext.Provider>
   );
